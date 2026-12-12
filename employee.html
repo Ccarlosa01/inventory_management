@@ -9,15 +9,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alfa+Slab+One&family=Anton&family=Archivo+Narrow:ital,wght@0,400;0,700;1,400;1,700&family=Arimo:ital,wght@0,400;0,700;1,400;1,700&family=Barlow+Condensed:ital,wght@0,400;0,700;1,400;1,700&family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,400;0,700;1,400;1,700&family=Crimson+Pro:ital,wght@0,400;0,700;1,400;1,700&family=DM+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Fjalla+One&family=Inter:ital,wght@0,400;0,700;1,400;1,700&family=Lato:ital,wght@0,400;0,700;1,400;1,700&family=League+Spartan:wght@400;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&family=Montserrat:ital,wght@0,400;0,700;1,400;1,700&family=Nunito:ital,wght@0,400;0,700;1,400;1,700&family=Open+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Oswald:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Poppins:ital,wght@0,400;0,700;1,400;1,700&family=Raleway:ital,wght@0,400;0,700;1,400;1,700&family=Roboto:ital,wght@0,400;0,700;1,400;1,700&family=Roboto+Condensed:ital,wght@0,400;0,700;1,400;1,700&family=Work+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/employee.css">
+  <link rel="stylesheet" href="css/employee.css?v=sidebar-1">
 </head>
 
 <body class="wpm-employee">
 <header>
-  <div>
+  <div class="wpm-header-heading">
+    <button id="sidebarToggle" class="wpm-sidebar-toggle" type="button" aria-controls="employeeSidebar" aria-expanded="false" aria-label="Show navigation menu" title="Show navigation menu" hidden>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="wpm-header-title">
     <h1>Warehouse Pallet Manager <small>2.0</small></h1><div id="activeStoreLabel" class="active-store-label">Checking approved store…</div>
     <div id="userInfo"></div>
     <div id="maxPalletInfo" class="muted"></div>
+    </div>
   </div>
   <div class="wpm-header-actions"><button class="logout" onclick="switchStore()">Switch store</button><button class="logout" onclick="logout()">Sign out</button></div>
 </header>
@@ -25,7 +30,7 @@
 <div id="workspaceStatus" class="workspace-status" role="status">Checking your store access…</div>
 <div class="container" id="employeeWorkspace" hidden>
 
-  <div class="tabs">
+  <div class="tabs" id="employeeSidebar" role="navigation" aria-label="Store modules">
     <button class="tab-btn active" onclick="showTab('workbench', this)">Update Pallet</button>
     <button class="tab-btn" onclick="showTab('catalog', this)">Catalog View</button>
     <button class="tab-btn" onclick="showTab('clear', this)">Manipulate Pallets</button>
@@ -719,7 +724,6 @@
   
   <div id="inventoryUpload" class="tab-section">
 
-    <!--
     <div class="card">
       <h2>Inventory Upload - Limitless</h2>
       <p class="muted">
@@ -732,12 +736,11 @@
 
       <div id="inventoryUploadMessage" class="message"></div>
     </div>
-    -->
-    
+
     <div class="card">
       <h2>Inventory Upload - Magstar</h2>
       <p class="muted">
-        Manager-only tool. Step 1: Upload a GPM By Location Report from Magstar .xlsx, .xls, or .xml file. Step 2: When finished a window will appear to upload your B&H GPM Report.
+        Manager-only tool. Upload a Magstar .xlsx, .xls, or .xml file.
       </p>
     
       <input type="file" id="magstarInventoryFile" accept=".xlsx,.xls,.xml" />
@@ -1110,6 +1113,6 @@
 <script src="js/api.js"></script>
 <script src="js/store-context.js"></script>
 <script src="js/magstar.js"></script>
-<script src="js/employee.js"></script>
+<script src="js/employee.js?v=sidebar-1"></script>
 </body>
 </html>
