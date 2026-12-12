@@ -132,6 +132,7 @@ window.onload = async function () {
     if(storeContext.settings['Recount Entry'])await loadRecountItems();
     document.getElementById('employeeWorkspace').hidden=false;status.hidden=true;
     showTab(first.getAttribute('onclick').match(/showTab\('([^']+)'/)[1],first);
+    initializeEmployeeSidebar();
   } catch(error){status.textContent=error.message||'Could not open store.';status.classList.add('error');}
 };
 async function storeFetch(url,options={}) {return WPMStore.request(storeContext,url,options);}
@@ -6436,3 +6437,51 @@ function normalizeBarcode(value) {
   return digitsOnly ? (withoutLeadingZeros || "0") : "";
 }
   
+
+
+// WPM 2.0: navigation preference only; no effect on store access or form state.
+function initializeEmployeeSidebar() {
+  const workspace = document.getElementById('employeeWorkspace');
+  const menu = document.getElementById('employeeSidebar');
+  const toggle = document.getElementById('sidebarToggle');
+  if (!workspace || !menu || !toggle || toggle.dataset.initialized) return;
+  toggle.dataset.initialized = 'true';
+  const desktop = window.matchMedia('(min-width: 1200px)');
+  const preferences = { desktop: null, compact: null };
+  const storageKey = () => 'wpm2.employee.sidebar.' + (desktop.matches ? 'desktop' : 'compact');
+  const mode = () => desktop.matches ? 'desktop' : 'compact';
+  function savedPreference() {
+    let value = preferences[mode()];
+    if (value === null) {
+      try { value = localStorage.getItem(storageKey()); } catch (_) { /* Optional preference. */ }
+    }
+    return value === 'open' ? true : value === 'closed' ? false : desktop.matches;
+  }
+  function render(open, remember = false) {
+    if (!open && menu.contains(document.activeElement)) toggle.focus();
+    workspace.classList.toggle('wpm-sidebar-collapsed', !open);
+    toggle.setAttribute('aria-expanded', String(open));
+    const label = open ? 'Hide navigation menu' : 'Show navigation menu';
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+    if (remember) {
+      const value = open ? 'open' : 'closed';
+      preferences[mode()] = value;
+      try { localStorage.setItem(storageKey(), value); } catch (_) { /* Keep working without storage. */ }
+    }
+  }
+  toggle.hidden = false;
+  render(savedPreference());
+  toggle.addEventListener('click', () => render(toggle.getAttribute('aria-expanded') !== 'true', true));
+  const onLayoutChange = () => render(savedPreference());
+  if (desktop.addEventListener) desktop.addEventListener('change', onLayoutChange);
+  else if (desktop.addListener) desktop.addListener(onLayoutChange);
+  // Keep the expanded desktop sidebar below the existing sticky header.
+  const header = toggle.closest('header');
+  if (header) {
+    const measure = () => workspace.style.setProperty('--wpm-header-height', Math.ceil(header.getBoundingClientRect().height) + 'px');
+    measure();
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(measure).observe(header);
+    else window.addEventListener('resize', measure);
+  }
+}
