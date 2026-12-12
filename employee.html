@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Warehouse Pallet Manager</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alfa+Slab+One&family=Anton&family=Archivo+Narrow:ital,wght@0,400;0,700;1,400;1,700&family=Arimo:ital,wght@0,400;0,700;1,400;1,700&family=Barlow+Condensed:ital,wght@0,400;0,700;1,400;1,700&family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,400;0,700;1,400;1,700&family=Crimson+Pro:ital,wght@0,400;0,700;1,400;1,700&family=DM+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Fjalla+One&family=Inter:ital,wght@0,400;0,700;1,400;1,700&family=Lato:ital,wght@0,400;0,700;1,400;1,700&family=League+Spartan:wght@400;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&family=Montserrat:ital,wght@0,400;0,700;1,400;1,700&family=Nunito:ital,wght@0,400;0,700;1,400;1,700&family=Open+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Oswald:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Poppins:ital,wght@0,400;0,700;1,400;1,700&family=Raleway:ital,wght@0,400;0,700;1,400;1,700&family=Roboto:ital,wght@0,400;0,700;1,400;1,700&family=Roboto+Condensed:ital,wght@0,400;0,700;1,400;1,700&family=Work+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/employee.css">
+</head>
+
+<body class="wpm-employee">
+<header>
+  <div>
+    <h1>Warehouse Pallet Manager <small>2.0</small></h1><div id="activeStoreLabel" class="active-store-label">Checking approved store…</div>
+    <div id="userInfo"></div>
+    <div id="maxPalletInfo" class="muted"></div>
+  </div>
+  <div class="wpm-header-actions"><button class="logout" onclick="switchStore()">Switch store</button><button class="logout" onclick="logout()">Sign out</button></div>
+</header>
+
+<div id="workspaceStatus" class="workspace-status" role="status">Checking your store access…</div>
+<div class="container" id="employeeWorkspace" hidden>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('workbench', this)">Update Pallet</button>
+    <button class="tab-btn" onclick="showTab('catalog', this)">Catalog View</button>
+    <button class="tab-btn" onclick="showTab('clear', this)">Manipulate Pallets</button>
+    <button class="tab-btn" onclick="showTab('wineBoatStorage', this)">Wine Boat Storage</button>
+    <button class="tab-btn" onclick="showTab('breakers', this)">Breakers</button>
+    <button class="tab-btn" onclick="showTab('customerOrder', this)">Customer Order</button>
+    <button class="tab-btn" onclick="showTab('priceTags', this)">Price Tags</button>
+    <button class="tab-btn" onclick="showTab('tastings', this)">Tastings</button>
+    
+    <button id="weeklyBuysTabBtn" class="tab-btn manager-only" onclick="showTab('weeklyBuys', this)" style="display:none;">
+      Weekly Buys
+    </button>
+    
+    <button class="tab-btn" onclick="showTab('inventoryEntry', this)">Inventory Entry</button>
+    <button class="tab-btn" onclick="showTab('recountEntry', this)">Recount Entry</button>
+    
+    <button id="inventoryUploadTabBtn" class="tab-btn manager-only" onclick="showTab('inventoryUpload', this)" style="display:none;">
+      Inventory Upload
+    </button>
+
+    <button id="inventoryReportTabBtn" class="tab-btn manager-only" onclick="showTab('inventoryReport', this)" style="display:none;">
+      Inventory Report
+    </button>
+
+    <button id="recountReportTabBtn" class="tab-btn manager-only" onclick="showTab('recountReport', this)" style="display:none;">
+      Recount Report
+    </button>
+    
+  </div>
+
+  <div id="globalWeeklyBuySuggestions" class="global-weekly-buy-suggestions"></div>
+  
+  <div id="workbench" class="tab-section active">
+
+    <div class="card">
+      <h2>Select Pallet</h2>
+
+      <div class="row">
+        <div>
+          <label for="palletNumber">Pallet Number</label>
+          <select id="palletNumber"></select>
+        </div>
+
+        <div>
+          <button class="primary" onclick="loadPallet()">Load Pallet</button>
+          <button class="danger" onclick="clearCurrentPallet()">Clear Current Pallet</button>
+        </div>
+      </div>
+
+      <div id="loadMessage" class="message"></div>
+    </div>
+
+    <div class="card">
+      <h2>Add Product Line</h2>
+
+      <div class="search-wrap">
+        <label for="productSearch">Search Product by Description or Item No.</label>
+        <input id="productSearch" placeholder="Start typing product name or item number..." autocomplete="off" />
+        <div id="suggestions" class="suggestions"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Current Pallet Batch</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Item No.</th>
+            <th>Description</th>
+            <th>BPC</th>
+            <th>Cases</th>
+            <th>Loose Bottles</th>
+            <th>Total Bottles</th>
+            <th>Notes</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="batchBody">
+          <tr><td colspan="8">Load a pallet or add products to begin.</td></tr>
+        </tbody>
+      </table>
+
+      <button class="primary" onclick="submitBatch()">Submit Full Pallet Batch</button>
+      <div id="saveMessage" class="message"></div>
+    </div>
+
+  </div>
+
+  <div id="catalog" class="tab-section">
+    <div class="card">
+      <h2>Warehouse Pallet Catalog</h2>
+      <p class="muted">View what is on pallets, search products, filter by pallet, and view totals.</p>
+
+      <button class="secondary" onclick="loadAllPallets()">Refresh Catalog</button>
+      <div id="catalogLoadingBar" class="loading-bar-wrap">
+        <div class="loading-bar"></div>
+        <span>Retrieving Pallet Catalog...</span>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="catalogSearch">Search Product / Item No. / Notes</label>
+          <input id="catalogSearch" placeholder="Search anything on pallets..." oninput="renderCatalog()" />
+        </div>
+
+        <div>
+          <label for="palletFilter">View Specific Pallet</label>
+          <select id="palletFilter" onchange="renderCatalog()">
+            <option value="">All Pallets</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="totalsBox" class="message"></div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Pallet</th>
+            <th>Item No.</th>
+            <th>Description</th>
+            <th>BPC</th>
+            <th>Cases</th>
+            <th>Loose Bottles</th>
+            <th>Total Bottles</th>
+            <th>Notes</th>
+            <th>Last Updated By</th>
+            <th>Timestamp</th>
+          </tr>
+        </thead>
+        <tbody id="catalogBody">
+          <tr><td colspan="10">Click Refresh Catalog to view pallet inventory.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <div id="clear" class="tab-section">
+
+    <div class="card">
+      <h2>Clear Multiple Pallets</h2>
+
+      <label for="clearPalletList">Enter pallet numbers separated by commas</label>
+      <input id="clearPalletList" placeholder="Example: 1, 4, 8, 12" />
+
+      <button class="danger" onclick="clearMultiplePallets()">Clear Selected Pallets</button>
+
+      <div id="clearMessage" class="message"></div>
+    </div>
+
+    <div class="card">
+      <h2>Swap Pallet Information</h2>
+      <p class="muted">
+        Swap all existing pallet information between two pallet numbers.
+      </p>
+
+      <div class="row">
+        <div>
+          <label for="swapPalletOne">Target Pallet #:</label>
+          <input
+            type="number"
+            id="swapPalletOne"
+            min="1"
+            step="1"
+            inputmode="numeric"
+            placeholder="Example: 5"
+          />
+        </div>
+
+        <div>
+          <label for="swapPalletTwo">Target Pallet #:</label>
+          <input
+            type="number"
+            id="swapPalletTwo"
+            min="1"
+            step="1"
+            inputmode="numeric"
+            placeholder="Example: 10"
+          />
+        </div>
+      </div>
+
+      <button class="primary" onclick="swapPalletInformation()">
+        Swap Pallet Information
+      </button>
+
+      <div id="swapPalletMessage" class="message"></div>
+    </div>
+
+  </div>
+
+  <div id="breakers" class="tab-section">
+  
+    <div class="card">
+      <h2>Log Broken Product</h2>
+      <p class="muted">
+        Search by Item No. or Description. Cost, Sales Rep, and Vendor will autofill from Inventory.
+      </p>
+  
+      <div class="search-wrap">
+        <label for="breakerSearch">Search Product</label>
+        <input id="breakerSearch" placeholder="Start typing product name or item number..." autocomplete="off" />
+        <div id="breakerSuggestions" class="suggestions"></div>
+      </div>
+  
+      <div id="selectedBreakerProduct" class="message"></div>
+  
+      <div class="row">
+        <div>
+          <label for="breakerQty">Breaker</label>
+          <input type="number" id="breakerQty" min="0" value="0" oninput="calculateBreakerTotals()" />
+        </div>
+  
+        <div>
+          <label for="spoiledQty">Spoiled</label>
+          <input type="number" id="spoiledQty" min="0" value="0" oninput="calculateBreakerTotals()" />
+        </div>
+      </div>
+  
+      <div class="row">
+        <div>
+          <label for="damagedLabelQty">Damaged Label</label>
+          <input type="number" id="damagedLabelQty" min="0" value="0" oninput="calculateBreakerTotals()" />
+        </div>
+  
+        <div>
+          <label for="breakerQuantity">Quantity</label>
+          <input type="number" id="breakerQuantity" readonly class="readonly-field" />
+        </div>
+      </div>
+  
+      <div class="row">
+        <div>
+          <label for="costEa">Cost / EA</label>
+          <input type="number" id="costEa" readonly class="readonly-field" />
+        </div>
+  
+        <div>
+          <label for="totalCost">Total Cost</label>
+          <input type="number" id="totalCost" readonly class="readonly-field" />
+        </div>
+      </div>
+  
+      <div class="row">
+        <div>
+          <label for="breakerSalesRep">Sales Rep</label>
+          <input id="breakerSalesRep" readonly class="readonly-field" />
+        </div>
+  
+        <div>
+          <label for="breakerVendor">Vendor</label>
+          <input id="breakerVendor" readonly class="readonly-field" />
+        </div>
+      </div>
+  
+      <button class="primary" onclick="saveBreakerEntry()">Submit Breaker Entry</button>
+  
+      <div id="breakerMessage" class="message"></div>
+
+      <hr style="margin:24px 0; border:0; border-top:1px solid #ddd;">
+
+      <h2>Logged Broken Products</h2>
+      <div id="breakersSummary" class="breakers-summary">Total Broken Products: 0 | Total Cost: $0.00</div>
+
+      <div class="row">
+        <div>
+          <label for="breakerVendorFilter">Filter by Vendor</label>
+          <select id="breakerVendorFilter" onchange="renderBreakersTable()">
+            <option value="">All Vendors</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="breakerRepFilter">Filter by Sales Rep</label>
+          <select id="breakerRepFilter" onchange="renderBreakersTable()">
+            <option value="">All Sales Reps</option>
+          </select>
+        </div>
+      </div>
+      
+      <button class="secondary" onclick="loadBreakers()">Refresh Breakers Log</button>
+      <button class="primary" onclick="downloadBreakersExcel()">Download to Excel</button>
+      
+      <table>
+        <thead>
+          <tr>
+            <th>Item No.</th>
+            <th>Description</th>
+            <th>Breaker</th>
+            <th>Spoiled</th>
+            <th>Damaged Label</th>
+            <th>Quantity</th>
+            <th>Cost / EA</th>
+            <th>Total Cost</th>
+            <th>Sales Rep</th>
+            <th>Vendor</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="breakersTableBody">
+          <tr><td colspan="11">No breaker entries loaded yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  
+  </div>
+
+  <div id="wineBoatStorage" class="tab-section">
+    <div class="card">
+      <div class="preview-header">
+        <div>
+          <h2>Wine Boat Storage</h2>
+          <p class="muted">
+            All storage units are shown below. Add products and save each unit separately.
+          </p>
+        </div>
+    
+        <button class="secondary" onclick="loadWineBoatStorage()">
+          <span
+            id="wineBoatRefreshSpinner"
+            class="mini-spinner"
+            style="display:none;"
+          ></span>
+          Refresh Storage
+        </button>
+      </div>
+    
+      <div class="wine-boat-location-search">
+        <label for="wineBoatLocationSearch">Find Product in Wine Boat Storage</label>
+    
+        <div class="wine-boat-search-wrap">
+          <input
+            id="wineBoatLocationSearch"
+            placeholder="Search by Item No. or Description..."
+            autocomplete="off"
+            oninput="showWineBoatLocationSuggestions(this.value)"
+          />
+    
+          <div
+            id="wineBoatLocationSuggestions"
+            class="wine-boat-suggestions"
+          ></div>
+        </div>
+    
+        <div id="wineBoatLocationResults" class="wine-boat-location-results"></div>
+      </div>
+    
+      <div id="wineBoatMessage" class="message"></div>
+    </div>
+  
+    <div id="wineBoatUnits"></div>
+  
+  </div>
+
+  <div id="weeklyBuys" class="tab-section">
+    <div class="card">
+      <div class="weekly-buys-header">
+        <h2 id="weeklyBuysTitle" class="weekly-buys-title">
+          Weekly Buys
+        </h2>
+  
+        <div id="weeklyBuysTotal" class="weekly-buys-total">
+          Total Cost: $0.00
+        </div>
+      </div>
+  
+      <div class="weekly-buys-controls">
+        <div>
+          <label for="weeklyBuysWeekDate">Select Week</label>
+          <input
+            type="date"
+            id="weeklyBuysWeekDate"
+            onchange="changeWeeklyBuysWeek()"
+          />
+        </div>
+  
+        <button class="secondary" onclick="goToCurrentWeeklyBuysWeek()">
+          Current Week
+        </button>
+  
+        <button id="refreshWeeklyBuysBtn" class="secondary" onclick="loadWeeklyBuys()">
+          <span
+            id="refreshWeeklyBuysSpinner"
+            class="mini-spinner"
+            style="display:none;"
+          ></span>
+          Refresh
+        </button>
+      </div>
+  
+      <div id="weeklyBuysMessage" class="message"></div>
+    </div>
+  
+    <div class="card">
+      <div class="weekly-buys-table-wrap">
+        <table class="weekly-buys-table">
+          <thead>
+            <tr>
+              <th>Ordered Date</th>
+              <th>Item No.</th>
+              <th>Description</th>
+              <th>BPC</th>
+              <th>BT Cost</th>
+              <th>New BT Cost</th>
+              <th># of Cases Ordered</th>
+              <th>$ Total</th>
+              <th>Notes</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+  
+          <tbody id="weeklyBuysTableBody">
+            <tr>
+              <td colspan="10">Select a week to begin.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+  
+      <div class="weekly-buy-actions">
+        <button class="secondary" onclick="addWeeklyBuyRow()">
+          Add Product
+        </button>
+  
+        <button id="saveWeeklyBuysBtn" class="primary" onclick="saveWeeklyBuys()">
+          <span
+            id="saveWeeklyBuysSpinner"
+            class="mini-spinner"
+            style="display:none;"
+          ></span>
+          Save Weekly Buys
+        </button>
+        
+        <button class="secondary" onclick="openWeeklyBuyDownloadMenu()">
+          Download Selected Week Excel
+        </button>
+        
+        <div id="weeklyBuyDownloadModal" class="modal-overlay" style="display:none;">
+          <div class="modal-card">
+            <h3>Download Weekly Buys</h3>
+        
+            <p class="modal-subtitle">
+              Select the whole week or choose one or more individual days.
+            </p>
+        
+            <div
+              id="weeklyBuyDownloadOptions"
+              class="download-options"
+            ></div>
+        
+            <div class="modal-actions">
+              <button
+                class="secondary"
+                onclick="closeWeeklyBuyDownloadMenu()"
+              >
+                Cancel
+              </button>
+        
+              <button
+                class="primary"
+                onclick="downloadSelectedWeeklyBuyOptions()"
+              >
+                Download Excel
+              </button>
+            </div>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+  
+  </div>
+  
+  <div id="customerOrder" class="tab-section">
+    <div class="card">
+      <div class="card-header">
+        <h2>Customer Order</h2>
+        <button class="danger small-btn" onclick="clearCustomerOrder()">Clear</button>
+      </div>
+  
+      <label>Name</label>
+      <div class="order-search-wrap">
+        <input 
+          id="customerName" 
+          placeholder="Search or enter name" 
+          autocomplete="off"
+          onfocus="showCustomerSuggestions(this.value)"
+          oninput="showCustomerSuggestions(this.value)"
+          onblur="handleCustomerBlur()"
+        />
+        <div id="customerSuggestions" class="order-suggestions"></div>
+      </div>
+
+      <div id="customerLoadingBar" class="loading-bar-wrap">
+        <div class="loading-bar"></div>
+        <span>Retrieving Customers...</span>
+      </div>
+      <datalist id="customerNameList"></datalist>
+  
+      <label>Previous Ordered On</label>
+      <input id="prevOrder" class="readonly-field" readonly />
+  
+      <label>Phone Number</label>
+      <input id="phone" />
+  
+      <label>Address</label>
+      <input id="address" />
+  
+      <label>Apartment</label>
+      <input id="apartment" />
+  
+      <label>Zip Code</label>
+      <input id="zip" />
+  
+      <label>Credit Card No.</label>
+      <input id="paymentMethod" />
+  
+      <label>Exp. Date | Save in this Format: Month//Year</label>
+      <input id="cardLast4" />
+  
+      <label>CVV</label>
+      <input id="paymentStatus" />
+  
+      <label>Special Instructions</label>
+      <input id="instructions" />
+    </div>
+  
+    <div class="card">
+      <h3>Order Items</h3>
+      <datalist id="inventoryDescriptions"></datalist>
+  
+      <table>
+        <thead>
+          <tr>
+            <th>Item No.</th>
+            <th>Description</th>
+            <th>Price</th>
+            <th>Quantity</th>
+            <th>Total</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="orderTable"></tbody>
+      </table>
+  
+      <button class="secondary" onclick="addOrderRow()">Add Product</button>
+    </div>
+  
+    <div class="card">
+      <h3>Totals</h3>
+    
+      <div class="totals-box">
+        <div class="total-line">
+          <span>Subtotal</span>
+          <strong>$<span id="subtotal">0.00</span></strong>
+        </div>
+    
+        <label class="total-line checkbox-line">
+          <span>Delivery ($10)</span>
+          <input type="checkbox" id="delivery" checked onchange="calculateOrderTotals()" />
+        </label>
+    
+        <div class="total-line">
+          <span>Tax</span>
+          <strong>$<span id="tax">0.00</span></strong>
+        </div>
+    
+        <label class="total-line checkbox-line">
+          <span>Tax Exempt</span>
+          <input type="checkbox" id="taxExempt" onchange="calculateOrderTotals()" />
+        </label>
+    
+        <div class="total-line">
+          <span>Tax Exempt Amount</span>
+          <strong>$<span id="taxExemptAmount">0.00</span></strong>
+        </div>
+    
+        <div class="grand-total-line">
+          <span>Total</span>
+          <strong>$<span id="grandTotal">0.00</span></strong>
+        </div>
+      </div>
+    
+      <button class="primary" onclick="saveCustomerOrder()">Submit Order</button>
+      <button class="secondary" onclick="printCustomerOrder()">Print Order</button>
+      <div id="orderMessage" class="message"></div>
+    </div>
+  
+  </div>
+
+  <div id="inventoryEntry" class="tab-section">
+    <div class="card">
+      <h2>Inventory Entry</h2>
+      <p class="muted">
+        Scan a product barcode to pull the Item No. If no barcode match exists, enter the Item No. manually.
+      </p>
+  
+      <button class="secondary" onclick="startInventoryScanner()">Scan Barcode</button>
+  
+      <div id="inventoryScannerBox" class="card" style="display:none; margin-top:15px;">
+        <h3>Scan Barcode</h3>
+        <video id="inventoryScannerPreview" style="width:100%; max-width:420px; border-radius:10px;"></video>
+        <button class="danger" onclick="stopInventoryScanner()">Stop Scanner</button>
+        <div id="inventoryScannerMessage" class="message"></div>
+      </div>
+  
+      <label for="inventoryEntryItemNo">Item No.</label>
+      <input id="inventoryEntryItemNo" placeholder="Scan barcode or type item no." />
+  
+      <div id="inventoryEntryProductInfo" class="message"></div>
+  
+      <div class="row">
+        <div>
+          <label for="floorCount">Floor</label>
+          <input type="number" id="floorCount" min="0" value="0" />
+        </div>
+  
+        <div>
+          <label for="steelCount">Steel</label>
+          <input type="number" id="steelCount" min="0" value="0" />
+        </div>
+      </div>
+  
+      <label for="behindSteelCount">Behind Steel</label>
+      <input type="number" id="behindSteelCount" min="0" value="0" />
+  
+      <button class="primary" onclick="submitInventoryEntry()">Submit Inventory Entry</button>
+      <button id="clearInventoryEntriesBtn" class="danger manager-only" onclick="clearInventoryEntries()" style="display:none;">
+        Clear All Entries
+      </button>
+  
+      <div id="inventoryEntryMessage" class="message"></div>
+    </div>
+  
+  </div>
+
+  <div id="recountEntry" class="tab-section">
+    <div class="card">
+      <h2>Recount Entry</h2>
+      <p class="muted">
+        Select an item from the recount list, then enter Qty On Hand, Floor, Steel, and Behind Steel.
+      </p>
+  
+      <button class="secondary" onclick="loadRecountItems()">Refresh Recount Items</button>
+  
+      <label for="recountItemSelect">Select Item</label>
+      <select id="recountItemSelect" onchange="selectRecountItem()">
+        <option value="">Load recount items first...</option>
+      </select>
+  
+      <div id="recountLastSavedInfo" class="message"></div>
+  
+      <label>Item No.</label>
+      <input id="recountItemNo" class="readonly-field" readonly />
+  
+      <label>Description</label>
+      <input id="recountDescription" class="readonly-field" readonly />
+  
+      <div class="row">
+        <div>
+          <label>Qty On Hand</label>
+          <input type="number" id="recountQtyOnHand" min="0" value="0" />
+        </div>
+  
+        <div>
+          <label>Floor</label>
+          <input type="number" id="recountFloor" min="0" value="0" />
+        </div>
+      </div>
+  
+      <div class="row">
+        <div>
+          <label>Steel</label>
+          <input type="number" id="recountSteel" min="0" value="0" />
+        </div>
+  
+        <div>
+          <label>Behind Steel</label>
+          <input type="number" id="recountBehindSteel" min="0" value="0" />
+        </div>
+      </div>
+  
+      <button class="primary" onclick="submitRecountEntry()">Submit Recount Entry</button>
+  
+      <div id="recountEntryMessage" class="message"></div>
+    </div>
+  
+  </div>
+  
+  <div id="inventoryUpload" class="tab-section">
+
+    <div class="card">
+      <h2>Inventory Upload - Limitless</h2>
+      <p class="muted">
+        Manager-only tool. Upload an .xls, .xlsx, or .csv file with headers matching the Inventory tab.
+      </p>
+
+      <input type="file" id="inventoryFile" accept=".xls,.xlsx,.csv" />
+
+      <button class="primary" onclick="uploadInventoryFile()">Upload Inventory</button>
+
+      <div id="inventoryUploadMessage" class="message"></div>
+    </div>
+
+    <div class="card">
+      <h2>Inventory Upload - Magstar</h2>
+      <p class="muted">
+        Manager-only tool. Upload a Magstar .xlsx, .xls, or .xml file.
+      </p>
+    
+      <input type="file" id="magstarInventoryFile" accept=".xlsx,.xls,.xml" />
+    
+      <button type="button" class="primary" onclick="uploadMagstarInventory()">
+        Upload Magstar Inventory
+      </button>
+    
+      <div id="magstarInventoryMessage" class="message"></div>
+    </div>
+
+    <div class="card">
+      <h2>Barcode Upload</h2>
+      <p class="muted">
+        Manager-only tool. Upload an Excel or CSV file with headers: SKU, Description, UPC.
+      </p>
+    
+      <input type="file" id="barcodeFile" accept=".xlsx,.xls,.csv" />
+    
+      <button class="primary" onclick="uploadBarcodeFile()">Upload Barcodes</button>
+    
+      <div id="barcodeUploadMessage" class="message"></div>
+    </div>
+
+    <div class="card" id="recountUploadCard">
+      <h2>Recount Inventory Upload</h2>
+      <p class="muted">
+        Manager-only tool. Upload a Recount Inventory .xlsx file with headers: Item No. and Description.
+      </p>
+    
+      <input type="file" id="recountInventoryFile" accept=".xlsx,.xls,.csv" />
+    
+      <button class="primary" onclick="uploadRecountInventoryFile()">Upload Recount Inventory</button>
+    
+      <div id="recountInventoryUploadMessage" class="message"></div>
+    </div>
+
+  </div>
+
+  <div id="inventoryReport" class="tab-section">
+    <div class="card">
+      <h2>Inventory Report</h2>
+      <p class="muted">
+        Manager-only report. This generates totals from Inventory, Pallets, Breakers, and Inventory Entry.
+      </p>
+  
+      <div class="inventory-report-actions">
+        <div class="inventory-report-actions-left">
+          <button class="primary" onclick="generateInventoryReport()">Generate Inventory Report</button>
+          <button class="secondary" onclick="downloadInventoryReportExcel()">Download Inventory Report Excel</button>
+          <button class="secondary" onclick="sortByCountVariance()">Sort by Count Variance</button>
+        </div>
+
+        <button
+          class="secondary inventory-only-download"
+          onclick="downloadExistingInventoryOnly()"
+        >
+          Download Existing Inventory Only
+        </button>
+      </div>
+  
+      <div id="inventoryReportMessage" class="message"></div>
+  
+      <div class="table-scroll">
+        <table class="wide-table">
+          <thead id="inventoryReportHead"></thead>
+          <tbody id="inventoryReportBody">
+            <tr><td>No report generated yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="recountReport" class="tab-section">
+    <div class="card">
+      <h2>Recount Report</h2>
+      <p class="muted">
+        Manager-only report. This generates recount variance using Recount Inventory, Recount Entries, Pallets, and Breakers.
+      </p>
+  
+      <button class="primary" onclick="generateRecountReport()">Generate Recount Report</button>
+      <button class="secondary" onclick="downloadRecountReportExcel()">Download Recount Report Excel</button>
+  
+      <div id="recountReportMessage" class="message"></div>
+  
+      <div class="table-scroll">
+        <table class="wide-table">
+          <thead id="recountReportHead"></thead>
+          <tbody id="recountReportBody">
+            <tr><td>No report generated yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="priceTags" class="tab-section">
+    <div class="card">
+      <div class="preview-header">
+        <h2>Price Tag Designer</h2>
+        <button class="primary" onclick="printPriceTags()">Print Price Tags</button>
+      </div>
+  
+      <label for="priceTagCount">How many tags?</label>
+      <select id="priceTagCount" onchange="generateVisualPriceTags()">
+        <option value="1">1 Tag</option>
+        <option value="2">2 Tags</option>
+        <option value="3">3 Tags</option>
+        <option value="4">4 Tags</option>
+      </select>
+      
+      <p class="muted" style="margin-top:12px;">
+        Preset settings, if available, will auto-load after product is selected.
+      </p>
+
+      <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">     
+        <button id="saveTagSettingsBtn" class="primary" onclick="saveSelectedPriceTagSettings()">
+          <span id="saveTagSettingsSpinner" class="mini-spinner" style="display:none;"></span>
+          Save Current Tag Settings
+        </button>
+      </div>
+  
+      <div id="priceTagProductSelectors" class="price-product-selectors"></div>
+    </div>
+  
+    <div class="card">
+      <h2>Live Preview</h2>
+  
+      <div class="price-preview-scale-wrap">
+        <div id="priceTagPreview" class="price-preview-grid"></div>
+      </div>
+    </div>
+  
+    <div id="priceElementEditor" class="card" style="display:none;">
+      <div class="preview-header">
+        <h2 id="priceElementEditorTitle">Edit Element</h2>
+        <button class="danger small-btn" onclick="closePriceElementEditor()">Close</button>
+      </div>
+  
+      <div id="priceElementEditorBody"></div>
+    </div>
+  
+  </div>
+
+  <div id="floatingPriceEditor" class="floating-price-editor" style="display:none;">
+    <div class="floating-editor-header">
+      <strong id="floatingEditorTitle">Edit</strong>
+  
+      <button class="danger small-btn" onclick="closeFloatingPriceEditor()">
+        ✕
+      </button>
+    </div>
+  
+    <div id="floatingPriceEditorBody"></div>
+  </div>
+
+  <div id="tastings" class="tab-section">
+    <div class="card">
+      <h2 id="tastingFormTitle">Book Tasting</h2>
+  
+      <div class="row">
+        <div>
+          <label>Date Reserved</label>
+          <input type="date" id="tastingDate" />
+        </div>
+  
+        <div>
+          <div class="row">
+            <div>
+              <label>From</label>
+              <select id="tastingTimeFrom"></select>
+            </div>
+          
+            <div>
+              <label>To</label>
+              <select id="tastingTimeTo"></select>
+            </div>
+          </div>
+        </div>
+      </div>
+  
+      <label>Product(s)</label>
+      <div class="tasting-product-search-wrap">
+        <input
+          id="tastingProductSearch"
+          placeholder="Search by Item No. or Description..."
+          autocomplete="off"
+          oninput="showTastingProductSuggestions(this.value)"
+          onfocus="showTastingProductSuggestions(this.value)"
+          onkeydown="handleTastingProductSearchKeydown(event)"
+        />
+        <div id="tastingProductSuggestions" class="tasting-product-suggestions"></div>
+      </div>
+      <div id="tastingSelectedProducts" class="tasting-selected-products"></div>
+      
+      <label>Notes</label>
+      <input id="tastingNotes" placeholder="Optional notes..." />
+      
+      <label>Image URL (Optional)</label>
+      <input id="tastingImageUrl" placeholder="Include a Branded Image for Store Tasting Calendar" />
+      
+      <button id="saveTastingBtn" class="primary" onclick="saveTasting()">
+        Book Tasting
+      </button>
+
+      <button
+        id="cancelTastingEditBtn"
+        class="secondary"
+        onclick="cancelEditTasting()"
+        style="display:none;"
+      >
+        Cancel Edit
+      </button>
+  
+      <div id="tastingMessage" class="message"></div>
+    </div>
+  
+    <div class="card">
+      <div class="preview-header">
+        <h2>Tasting Schedule</h2>
+  
+        <div>
+          <button class="secondary" onclick="showTastingListView()">List View</button>
+          <button class="secondary" onclick="showTastingCalendarView()">Calendar View</button>
+        </div>
+      </div>
+  
+      <div class="row">
+        <div>
+          <label>Month</label>
+          <select id="tastingMonth" onchange="renderTastings()"></select>
+        </div>
+  
+        <div>
+          <label>Year</label>
+          <input type="number" id="tastingYear" onchange="renderTastings()" />
+        </div>
+      </div>
+  
+      <button id="refreshTastingsBtn" class="secondary" onclick="loadTastings()">
+        <span id="refreshTastingsSpinner" class="mini-spinner" style="display:none;"></span>
+        Refresh Tastings
+      </button>
+
+      <button class="secondary" onclick="downloadTastingsCSV()">
+        Download CSV
+      </button>
+  
+      <div id="tastingListView">
+        <table>
+          <thead>
+            <tr>
+              <th>Date Reserved</th>
+              <th>Time Slot</th>
+              <th>Product(s)</th>
+              <th>Notes</th>
+              <th>Created By</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tastingTableBody">
+            <tr><td colspan="6">No tastings loaded.</td></tr>
+          </tbody>
+        </table>
+      </div>
+  
+      <div id="tastingCalendarView" style="display:none;">
+        <div id="tastingCalendar" class="tasting-calendar"></div>
+      </div>
+    </div>
+  
+  </div>
+
+
+  <div id="vendorDatabaseModal" class="vendor-db-modal" aria-hidden="true">
+    <div class="vendor-db-dialog" role="dialog" aria-modal="true" aria-labelledby="vendorDatabaseModalTitle">
+      <h2 id="vendorDatabaseModalTitle">Vendor Information Needed</h2>
+      <div id="vendorDatabaseProgress" class="vendor-db-progress"></div>
+
+      <div class="vendor-db-product">
+        <strong id="vendorDatabaseItem"></strong>
+        <div id="vendorDatabaseDescription"></div>
+        <div id="vendorDatabaseQty" class="muted" style="margin-top:6px;"></div>
+      </div>
+
+      <label for="vendorDatabaseVendorSelect">Vendor</label>
+      <select id="vendorDatabaseVendorSelect" onchange="handleVendorDatabaseSelectChange('vendor')"></select>
+      <input
+        id="vendorDatabaseNewVendor"
+        class="vendor-db-new-input"
+        placeholder="Enter new vendor"
+      />
+
+      <label for="vendorDatabaseSalesRepSelect">Sales Rep</label>
+      <select id="vendorDatabaseSalesRepSelect" onchange="handleVendorDatabaseSelectChange('salesRep')"></select>
+      <input
+        id="vendorDatabaseNewSalesRep"
+        class="vendor-db-new-input"
+        placeholder="Enter new sales rep"
+      />
+
+      <div id="vendorDatabaseError" class="vendor-db-error"></div>
+
+      <div class="vendor-db-actions">
+        <button
+          type="button"
+          class="primary"
+          id="saveVendorDatabaseBtn"
+          onclick="saveCurrentVendorDatabaseAssignment()"
+        >
+          Save & Continue
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <div
+    id="magstarBHModal"
+    class="magstar-bh-modal"
+    aria-hidden="true"
+  >
+    <div class="magstar-bh-dialog">
+      <h2>Upload Magstar B&amp;H Report</h2>
+
+      <p class="muted">
+        Final Magstar step: upload the B&amp;H report. Its Qty On Hand will update
+        Inventory Qty On PO. Inventory items not found in this report will be set
+        to 0 Qty On PO.
+      </p>
+
+      <input
+        type="file"
+        id="magstarBHFile"
+        accept=".xlsx,.xls,.xml"
+      />
+
+      <div class="magstar-bh-actions">
+        <button
+          type="button"
+          class="secondary"
+          onclick="closeMagstarBHModal()"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          id="uploadMagstarBHBtn"
+          class="primary"
+          onclick="uploadMagstarBHReport()"
+        >
+          Upload B&amp;H Report
+        </button>
+      </div>
+
+      <div id="magstarBHMessage" class="message"></div>
+    </div>
+  </div>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/@zxing/library@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/store-context.js"></script>
+<script src="js/magstar.js"></script>
+<script src="js/employee.js"></script>
+</body>
+</html>
