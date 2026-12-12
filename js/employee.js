@@ -10,6 +10,7 @@ let maxPallets = 0;
 let customersData = {};
 let orderItems = [];
 let barcodeData = [];
+let inventoryEntryScannedBarcode = "";
 let inventoryEntryScanner = null;
 let inventoryReportData = [];
 let priceTags = [];
@@ -1800,6 +1801,7 @@ function stopInventoryScanner() {
 }
 
 function handleInventoryBarcode(scannedCode) {
+  inventoryEntryScannedBarcode = String(scannedCode ?? "").trim();
   const normalizedScannedCode = normalizeBarcode(scannedCode);
 
   const barcodeMatch = barcodeData.find(row =>
@@ -1849,6 +1851,7 @@ async function submitInventoryEntry() {
       method: "POST",
       body: JSON.stringify({
         action: "saveInventoryEntry",
+        barcode: inventoryEntryScannedBarcode,
         itemNo,
         floor,
         steel,
@@ -1871,6 +1874,7 @@ async function submitInventoryEntry() {
 }
 
 function clearInventoryEntryForm() {
+  inventoryEntryScannedBarcode = "";
   document.getElementById("inventoryEntryItemNo").value = "";
   document.getElementById("floorCount").value = 0;
   document.getElementById("steelCount").value = 0;
