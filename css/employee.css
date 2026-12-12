@@ -1385,3 +1385,27 @@
   
 /* WPM 2.0 workspace */
 [hidden]{display:none!important} header{background:#173b85;position:sticky;top:0;z-index:10001} header small{font-size:12px;color:#c8d9ff}.active-store-label{font-weight:700;margin:7px 0;color:white}#userInfo,#maxPalletInfo{color:#dce7ff;font-size:13px}.wpm-header-actions{display:flex;gap:10px;flex-wrap:wrap}.workspace-status{max-width:1200px;margin:22px auto;padding:0 20px;color:#41516a}.container{max-width:1600px} .tabs{padding:12px;background:white;border-radius:12px;box-shadow:0 4px 14px #0000000c}.tab-btn{margin:0}.tab-btn[hidden]{display:none!important}.tab-section{min-width:0}.tab-section table{max-width:100%} .price-tag-layout{overflow:visible} @media(min-width:1200px){#employeeWorkspace{display:grid;grid-template-columns:210px minmax(0,1fr);align-items:start;gap:20px}.tabs{grid-column:1;grid-row:1;flex-direction:column;position:sticky;top:105px;max-height:calc(100vh - 125px);overflow:auto}.tab-btn{text-align:left}.tab-section{grid-column:2;grid-row:1}}@media(max-width:800px){header{position:static}.wpm-header-actions{margin-top:6px}.tabs{gap:6px}.tab-btn{padding:9px 10px;font-size:12px}.container{padding:0 10px;margin:15px auto}.card{padding:14px}}@media print{header{position:static} #employeeWorkspace{display:block!important}}
+
+
+/* WPM 2.0 collapsible navigation. Screen only: leave price-tag printing alone. */
+@media screen {
+  .wpm-header-heading { display:flex; align-items:flex-start; gap:12px; min-width:0; }
+  .wpm-header-title { min-width:0; overflow-wrap:anywhere; }
+  .wpm-sidebar-toggle {
+    display:inline-flex; align-items:center; justify-content:center;
+    flex:0 0 44px; width:44px; height:44px; margin:0; padding:0;
+    border:1px solid rgba(255,255,255,.45); border-radius:8px;
+    background:rgba(255,255,255,.12); color:white; cursor:pointer;
+  }
+  .wpm-sidebar-toggle:hover { background:rgba(255,255,255,.24); }
+  .wpm-sidebar-toggle:focus-visible { outline:3px solid white; outline-offset:3px; }
+  #employeeWorkspace.wpm-sidebar-collapsed > #employeeSidebar { display:none; }
+}
+@media screen and (min-width:1200px) {
+  #employeeSidebar { top:calc(var(--wpm-header-height, 105px) + 12px); max-height:calc(100vh - var(--wpm-header-height, 105px) - 32px); }
+  #employeeWorkspace.wpm-sidebar-collapsed { grid-template-columns:minmax(0,1fr); }
+  #employeeWorkspace.wpm-sidebar-collapsed > .tab-section { grid-column:1; }
+}
+@media screen and (max-width:1199px) {
+  #employeeSidebar { position:static; max-height:none; }
+}
