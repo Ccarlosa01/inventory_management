@@ -119,6 +119,7 @@ window.onload = async function () {
     const probe=await storeFetch(SCRIPT_URL+'?action=wpmHealth');const health=await probe.json();
     if(!health.success||String(health.storeId)!==String(storeContext.store.storeId)||health.version!=='2.0-store-1')throw Error(health.message||'The registered endpoint is not the correct WPM 2.0 store backend.');
     if(!storeContext.store.logoUrl)storeContext.store.logoUrl=health.defaultLogoUrl||'';
+    storeContext.store.address=health.storeAddress||'';
     if(storeContext.settings['Tastings']){setupTastingMonthYear();populateTastingTimeDropdowns();}
     // Always load product catalog; the shared product search is used across modules.
     await loadInventory();
@@ -4261,7 +4262,7 @@ function normalizeDateKey(value) {
 }
 
 function buildGoogleCalendarLink(tasting) {
-  const location = "32-50 Vernon Boulevard, Queens, NY 11106";
+  const location = storeContext.store.address || "";
   const dateKey = normalizeDateKey(tasting.dateReserved);
 
   const [start, end] = String(tasting.timeSlot || "").split(" - ");
@@ -4281,7 +4282,7 @@ function buildGoogleCalendarLink(tasting) {
 }
 
 function buildICSLink(tasting) {
-  const location = "32-50 Vernon Boulevard, Queens, NY 11106";
+  const location = storeContext.store.address || "";
   const dateKey = normalizeDateKey(tasting.dateReserved);
   const [start, end] = String(tasting.timeSlot || "").split(" - ");
 
