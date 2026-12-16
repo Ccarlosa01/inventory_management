@@ -97,6 +97,9 @@ let selectedRecountItem = null;
 let recountReportData = [];
 let wineBoatMaxUnits = 0;
 let wineBoatUnits = {};
+let wineBoatLoading = false;
+let wineBoatSaving = false;
+let wineBoatClearing = false;
 let weeklyBuysEntries = [];
 let weeklyBuysWeekStart = "";
 let weeklyBuysWeekEnd = "";
@@ -4907,7 +4910,9 @@ async function downloadRecountReportExcel() {
   URL.revokeObjectURL(link.href);
 }
 
-async function loadWineBoatStorage() {
+async function loadWineBoatStorage(afterSave = false) {
+  if (wineBoatLoading || wineBoatClearing || (wineBoatSaving && !afterSave)) return;
+  wineBoatLoading = true;
   const spinner = document.getElementById("wineBoatRefreshSpinner");
 
   try {
@@ -4945,6 +4950,7 @@ async function loadWineBoatStorage() {
     );
   } finally {
     if (spinner) spinner.style.display = "none";
+    wineBoatLoading = false;
   }
 }
 
@@ -4975,14 +4981,19 @@ function renderWineBoatUnits() {
       <div class="wine-boat-unit-header">
         <div>
           <h2 style="margin:0;">Storage Unit ${unit}</h2>
-          <div class="muted">
+          <div class="muted" id="wineBoatUnitCount-${unit}">
             ${entries.length} product line(s)
           </div>
         </div>
 
-        <button class="primary" onclick="saveWineBoatUnit(${unit})">
-          Save Storage Unit ${unit}
-        </button>
+        <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;">
+          <button type="button" class="danger" onclick="clearWineBoatUnit(${unit})">
+            Clear Storage Unit ${unit}
+          </button>
+          <button type="button" class="primary" onclick="saveWineBoatUnit(${unit})">
+            Save Storage Unit ${unit}
+          </button>
+        </div>
       </div>
 
       <div class="wine-boat-search-wrap">
@@ -5115,6 +5126,8 @@ function renderWineBoatUnitTable(unit) {
   if (!tbody) return;
 
   const entries = wineBoatUnits[String(unit)] || [];
+  const count = document.getElementById(`wineBoatUnitCount-${unit}`);
+  if (count) count.textContent = `${entries.length} product line(s)`;
 
   tbody.innerHTML = "";
 
@@ -5212,7 +5225,12 @@ function removeWineBoatEntry(unit, index) {
 
 
 async function saveWineBoatUnit(unit) {
+  if (wineBoatLoading || wineBoatSaving || wineBoatClearing) {
+    showMessage(`wineBoatUnitMessage-${unit}`, "Please wait for the current storage operation to finish.", "error");
+    return;
+  }
   const entries = wineBoatUnits[String(unit)] || [];
+  wineBoatSaving = true;
 
   try {
     showMessage(
@@ -5243,7 +5261,7 @@ async function saveWineBoatUnit(unit) {
         "success"
       );
 
-      await loadWineBoatStorage();
+      await loadWineBoatStorage(true);
     } else {
       showMessage(
         `wineBoatUnitMessage-${unit}`,
@@ -5260,6 +5278,64 @@ async function saveWineBoatUnit(unit) {
       "Could not save this storage unit.",
       "error"
     );
+  } finally {
+    wineBoatSaving = false;
+  }
+}
+
+// An empty entries array replaces only the selected unit on the existing backend.
+async function clearWineBoatUnit(unit) {
+  const messageId = `wineBoatUnitMessage-${unit}`;
+  if (!Number.isInteger(unit) || unit < 1 || unit > wineBoatMaxUnits) {
+    showMessage(messageId, "Invalid storage unit.", "error");
+    return;
+  }
+  if (wineBoatLoading || wineBoatSaving || wineBoatClearing) {
+    showMessage(messageId, "Please wait for the current storage operation to finish.", "error");
+    return;
+  }
+  if (!confirm(`Clear Storage Unit ${unit}? All products and quantities in this unit will be deleted and saved immediately.`)) return;
+
+  wineBoatClearing = true;
+  const card = document.getElementById(`wineBoatUnitCard-${unit}`);
+  const controls = card ? Array.from(card.querySelectorAll("button, input"), el => [el, el.disabled]) : [];
+  controls.forEach(([el]) => { el.disabled = true; });
+  const suggestions = document.getElementById(`wineBoatSuggestions-${unit}`);
+  if (suggestions) suggestions.style.display = "none";
+
+  try {
+    showMessage(messageId, "Clearing storage unit...", "");
+    const response = await storeFetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "saveWineBoatUnit",
+        storageUnit: unit,
+        entries: [],
+        updatedBy: currentUser.name || currentUser.username || ""
+      })
+    });
+    const result = await response.json();
+    if (result.success !== true) {
+      showMessage(messageId, result.message || "Could not clear this storage unit.", "error");
+      return;
+    }
+
+    // Do not reload every unit: preserve unsaved changes in other unit cards.
+    wineBoatUnits[String(unit)] = [];
+    const searchInput = document.getElementById(`wineBoatSearch-${unit}`);
+    if (searchInput) searchInput.value = "";
+    if (suggestions) suggestions.innerHTML = "";
+    renderWineBoatUnitTable(unit);
+    const locationInput = document.getElementById("wineBoatLocationSearch");
+    if (locationInput) locationInput.value = "";
+    showWineBoatLocationSuggestions("");
+    showMessage(messageId, `Storage Unit ${unit} cleared successfully.`, "success");
+  } catch (error) {
+    console.error(error);
+    showMessage(messageId, "Could not confirm the clear. Refresh Wine Boat Storage to verify the saved contents before trying again.", "error");
+  } finally {
+    controls.forEach(([el, wasDisabled]) => { el.disabled = wasDisabled; });
+    wineBoatClearing = false;
   }
 }
 
