@@ -1,5 +1,7 @@
 let SCRIPT_URL = "";
 let storeContext = null;
+let wpmStartupReads = null;
+let wpmStartupFailures = null;
 
 let currentUser = null;
 let inventory = [];
@@ -100,10 +102,12 @@ let weeklyBuysWeekStart = "";
 let weeklyBuysWeekEnd = "";
   
 
-window.onload = async function () {
+async function initializeEmployeeWorkspace() {
   const status=document.getElementById('workspaceStatus');
+  const startedAt=performance.now();
   try {
     storeContext = await WPMStore.open();
+    const accessCheckedAt=performance.now();
     SCRIPT_URL = storeContext.store.apiUrl;
     currentUser = {...storeContext.user, role:storeContext.role==='Admin'?'Manager':storeContext.role};
     document.getElementById('activeStoreLabel').textContent=storeContext.store.storeName+' ('+storeContext.store.storeId+')';
@@ -115,33 +119,72 @@ window.onload = async function () {
     document.getElementById('recountUploadCard').hidden=!storeContext.settings['Recount Entry'];
     document.getElementById('clearInventoryEntriesBtn').hidden=!WPMStore.canOpen('inventoryUpload',storeContext);
     const first=buttons.find(btn=>!btn.hidden);if(!first)throw Error('No operational modules are enabled for your account.');
-    // Verify endpoint identity, authorization and API version before loading or writing anything.
-    const probe=await storeFetch(SCRIPT_URL+'?action=wpmHealth');const health=await probe.json();
-    if(!health.success||String(health.storeId)!==String(storeContext.store.storeId)||health.version!=='2.0-store-1')throw Error(health.message||'The registered endpoint is not the correct WPM 2.0 store backend.');
+    // Public endpoint identity was checked by WPMStore.open(); the authenticated
+    // health call rechecks access and requests the optional one-time read bundle.
+    status.textContent='Loading store inventory and enabled modules…';
+    const probe=await storeFetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({action:'wpmHealth',startup:true})});
+    const health=await probe.json();
+    const healthLoadedAt=performance.now();
+    if(!health.success||String(health.storeId)!==String(storeContext.store.storeId)||health.version!=='2.0-store-1'||health.role!==storeContext.role)throw Error(health.message||'Store access changed or the endpoint is incorrect. Return to store selection and try again.');
     if(!storeContext.store.logoUrl)storeContext.store.logoUrl=health.defaultLogoUrl||'';
     storeContext.store.address=health.storeAddress||'';
     if(storeContext.settings['Tastings']){setupTastingMonthYear();populateTastingTimeDropdowns();}
-    // Always load product catalog; the shared product search is used across modules.
-    await loadInventory();
-    if(storeContext.settings['Pallet Management']||storeContext.settings['Catalog View']||storeContext.settings['Manipulate Pallets'])await loadMaxPallets();
-    if(storeContext.settings['Tastings'])await loadTastings();
-    if(storeContext.settings['Breakers'])await loadBreakers();
-    if(storeContext.settings['Customer Orders'])await loadCustomers();
-    if(storeContext.settings['Inventory Entry'])await loadBarcodes();
-    if(storeContext.settings['Price Tags']){await loadPriceTagSettings();await loadFavoritePriceTagFonts();}
-    if(storeContext.settings['Recount Entry'])await loadRecountItems();
-    document.getElementById('employeeWorkspace').hidden=false;status.hidden=true;
-    showTab(first.getAttribute('onclick').match(/showTab\('([^']+)'/)[1],first);
+    // The new backend returns data for enabled modules after ONE central authorization.
+    // Older compatible deployments omit startupData; use bounded parallel reads instead.
+    wpmStartupReads=health.startupData&&typeof health.startupData==='object'?new Map(Object.entries(health.startupData)):null;
+    wpmStartupFailures=new Map();
+    const jobs=[loadInventory];
+    if(storeContext.settings['Pallet Management']||storeContext.settings['Catalog View']||storeContext.settings['Manipulate Pallets'])jobs.push(loadMaxPallets);
+    if(storeContext.settings['Tastings'])jobs.push(loadTastings);
+    if(storeContext.settings['Breakers'])jobs.push(loadBreakers);
+    if(storeContext.settings['Customer Orders'])jobs.push(loadCustomers);
+    if(storeContext.settings['Inventory Entry'])jobs.push(loadBarcodes);
+    if(storeContext.settings['Price Tags'])jobs.push(loadPriceTagSettings,loadFavoritePriceTagFonts);
+    if(storeContext.settings['Recount Entry'])jobs.push(loadRecountItems);
+    try {
+      // Load the catalog first, then independent reads. Existing loader functions
+      // consume their bundled response through storeFetch, retaining the original rendering.
+      await jobs.shift()();
+      while(jobs.length) await Promise.all(jobs.splice(0,3).map(job=>job()));
+    } finally {wpmStartupReads=null;}
+    const failures=wpmStartupFailures;wpmStartupFailures=null;
+    // Do not expose an incomplete workspace with an unavailable product catalog.
+    if(failures.has('getInventory'))throw Error('Could not load the product catalog. '+failures.get('getInventory')+' Refresh to try again.');
+    document.getElementById('employeeWorkspace').hidden=false;
+    status.hidden=failures.size===0;
+    if(failures.size){status.textContent='Some store data could not load: '+Array.from(failures.keys()).join(', ')+'. Refresh the page before using the affected tools.';status.classList.add('error');}
+    showTab(first.getAttribute('onclick').match(/showTab\('([^']+)'/)[1],first,true);
     initializeEmployeeSidebar();
-  } catch(error){status.textContent=error.message||'Could not open store.';status.classList.add('error');}
-};
-async function storeFetch(url,options={}) {return WPMStore.request(storeContext,url,options);}
-function showTab(tabId,btn) {
+    console.info('[WPM startup] milliseconds', {access:Math.round(accessCheckedAt-startedAt),startupRequest:Math.round(healthLoadedAt-accessCheckedAt),renderAndFallback:Math.round(performance.now()-healthLoadedAt),total:Math.round(performance.now()-startedAt),bundled:!!health.startupData});
+  } catch(error){wpmStartupReads=null;wpmStartupFailures=null;status.hidden=false;status.textContent=error.message||'Could not open store.';status.classList.add('error');}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initializeEmployeeWorkspace,{once:true});
+else initializeEmployeeWorkspace();
+async function storeFetch(url,options={}) {
+  const action=!options.body?new URL(url).searchParams.get('action'):null;
+  // Only startup GET-style reads may consume the transient snapshot. Writes and
+  // all subsequent reads continue to use the authorized store request path.
+  if(action&&wpmStartupReads&&wpmStartupReads.has(action)){
+    const result=wpmStartupReads.get(action);wpmStartupReads.delete(action);
+    if(wpmStartupFailures&&(!result||result.success!==true))wpmStartupFailures.set(action,result?.message||'Request failed.');
+    return {json:async()=>result};
+  }
+  try{
+    const res=await WPMStore.request(storeContext,url,options);
+    if(action&&wpmStartupFailures){
+      // Read a clone so original response remains available to the loader.
+      const result=await res.clone().json();
+      if(!result||result.success!==true)wpmStartupFailures.set(action,result?.message||'Request failed.');
+    }
+    return res;
+  }catch(error){if(action&&wpmStartupFailures)wpmStartupFailures.set(action,error.message||'Request failed.');throw error;}
+}
+function showTab(tabId,btn,initial=false) {
   if(!storeContext||!WPMStore.canOpen(tabId,storeContext))return;
   if(inventoryEntryScanner&&tabId!=='inventoryEntry')stopInventoryScanner();
   clearAllMessages();document.querySelectorAll('.tab-section,.tab-btn').forEach(el=>el.classList.remove('active'));
   document.getElementById(tabId).classList.add('active');btn.classList.add('active');
-  if(tabId==='catalog')loadAllPallets();if(tabId==='breakers')loadBreakers();if(tabId==='wineBoatStorage')loadWineBoatStorage();
+  if(tabId==='catalog')loadAllPallets();if(tabId==='breakers'&&!initial)loadBreakers();if(tabId==='wineBoatStorage')loadWineBoatStorage();
   if(tabId==='weeklyBuys'){if(!weeklyBuysWeekStart)setupWeeklyBuys();else loadWeeklyBuys();}
 }
 function switchStore(){if(confirm('Return to store selection? Any unsaved form changes will be discarded.')){if(inventoryEntryScanner)stopInventoryScanner();location.href='select-store.html';}}
@@ -675,6 +718,7 @@ async function swapPalletInformation() {
 
 async function uploadInventoryFile() {
   const fileInput = document.getElementById("inventoryFile");
+  if (!fileInput) return; // Limitless upload card is optional.
   const file = fileInput.files[0];
 
   if (!file) {
@@ -734,6 +778,7 @@ async function uploadInventoryFile() {
 
 function showMessage(id, text, type) {
   const el = document.getElementById(id);
+  if (!el) return; // Optional UI fields may be removed.
   el.textContent = text;
   el.className = `message ${type || ""}`;
 }
@@ -3901,6 +3946,11 @@ document.addEventListener("click", event => {
   if (!wrap) hideTastingProductSuggestions();
 });
 
+function clearTastingImageField() {
+  const input = document.getElementById("tastingImageUrl");
+  if (input) input.value = "";
+}
+
 async function saveTasting() {
   const dateReserved = document.getElementById("tastingDate").value;
   const timeFrom = document.getElementById("tastingTimeFrom").value;
@@ -3911,7 +3961,13 @@ async function saveTasting() {
     .filter(Boolean)
     .join("||");
   const notes = document.getElementById("tastingNotes").value.trim();
-  const imageUrl = document.getElementById("tastingImageUrl").value.trim();
+  const imageInput = document.getElementById("tastingImageUrl");
+  // The image field is optional. New bookings use a blank image URL; an edit
+  // with the field hidden preserves the existing tasting image.
+  const existingTasting = editingTastingRowNumber === null ? null : tastingsData.find(
+    item => Number(item.rowNumber) === Number(editingTastingRowNumber)
+  );
+  const imageUrl = imageInput ? imageInput.value.trim() : String(existingTasting?.imageUrl || "");
 
   if (!dateReserved || !timeFrom || !timeTo || !products) {
     showMessage(
@@ -3957,7 +4013,7 @@ async function saveTasting() {
       document.getElementById("tastingTimeTo").value = "";
       clearTastingProductSelection();
       document.getElementById("tastingNotes").value = "";
-      document.getElementById("tastingImageUrl").value = "";
+      clearTastingImageField();
 
       document.getElementById("tastingFormTitle").textContent = "Book Tasting";
       document.getElementById("saveTastingBtn").textContent = "Book Tasting";
@@ -4004,7 +4060,8 @@ function editTasting(rowNumber) {
   document.getElementById("tastingProductSearch").value = "";
   hideTastingProductSuggestions();
   document.getElementById("tastingNotes").value = tasting.notes || "";
-  document.getElementById("tastingImageUrl").value = tasting.imageUrl || "";
+  const imageInput = document.getElementById("tastingImageUrl");
+  if (imageInput) imageInput.value = tasting.imageUrl || "";
 
   document.getElementById("tastingFormTitle").textContent = "Edit Tasting";
   document.getElementById("saveTastingBtn").textContent = "Save Changes";
@@ -4026,7 +4083,7 @@ function cancelEditTasting() {
   document.getElementById("tastingTimeTo").value = "";
   clearTastingProductSelection();
   document.getElementById("tastingNotes").value = "";
-  document.getElementById("tastingImageUrl").value = "";
+  clearTastingImageField();
 
   document.getElementById("tastingFormTitle").textContent = "Book Tasting";
   document.getElementById("saveTastingBtn").textContent = "Book Tasting";
